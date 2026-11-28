@@ -1,7 +1,7 @@
 int romanToInt(char* s) {
     int i = 0;
     for(; s[i] != '\0'; i++){}
-    int *num = malloc((i-1) * sizeof(int *));
+    int *num = malloc(i * sizeof(int *));
 
     for (int j = 0; j<i; j++){
         switch (s[j]){
@@ -30,8 +30,8 @@ int romanToInt(char* s) {
     }
 
     int sum = 0;
-    int p = 0;
-    for (int q = 0; q<i; q++){
+    //int p = 0; in loop
+    for (int q = 0, p = 0; q<i; q++){
         p = (p < num[q]) ? num[q]-(2*p) : num[q];
         printf("%d\n",p);
         sum += p;

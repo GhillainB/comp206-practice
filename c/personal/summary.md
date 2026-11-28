@@ -1255,6 +1255,47 @@ if (fptr != NULL) {
 ```
 ##
 ## Additions
+### 3D file search
+```c
+#include <stdio.h>
+#include <stdlib.h> // Required for malloc and free
+
+struct Inner {
+    int number;
+    char letter;
+    int *valuePtr;
+};
+
+struct Outer {
+    struct Inner *innerPtr;
+};
+
+int main() {
+    // 1. ALLOCATE (Outside -> In)
+    struct Outer *outPtr = malloc(sizeof(struct Outer));
+    outPtr->innerPtr = malloc(sizeof(struct Inner));
+    outPtr->innerPtr->valuePtr = malloc(sizeof(int));
+
+    // 2. ASSIGN VALUES
+    outPtr->innerPtr->number = 10;
+    outPtr->innerPtr->letter = 'A';
+    *(outPtr->innerPtr->valuePtr) = 42;
+
+    // 3. ACCESS & PRINT
+    printf("%d %c %d\n", 
+           outPtr->innerPtr->number, 
+           outPtr->innerPtr->letter, 
+           *(outPtr->innerPtr->valuePtr)); // Output: 10 A 42
+
+    // 4. FREE MEMORY (Inside -> Out: reverse of allocation)
+    free(outPtr->innerPtr->valuePtr); // Free deepest pointer first
+    free(outPtr->innerPtr);           // Free middle struct second
+    free(outPtr);                     // Free outer struct last
+
+    return 0;
+}
+
+```
 ### Linked List
 ### Insert in front
 ```c

@@ -43,3 +43,17 @@ int romanToInt(char* s) {
     return sum;
 
 }
+
+int main(void) {
+    const char *tests[] = {"D", "III", "IV", "MCMXCIV"};
+    size_t n = sizeof(tests) / sizeof(tests[0]);
+
+    for (size_t i = 0; i < n; i++) {
+        printf("%s -> %d\n", tests[i], romanToInt((char *)tests[i]));
+    }
+
+    return 0;
+}
+
+// Alternative shorter
+

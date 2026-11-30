@@ -167,9 +167,9 @@ printf("%zu\n", sizeof(arr)); // 5 elements × sizeof(int), e.g. 20 bytes
 In `lastlines`, check that the expected arguments exist before reading `argv[1]`. For a nonnegative count stored as a `long`:
 
 ```c
-char *end;
+char *end;  // Reserves a pointer variable. strtol will fill it in.
 errno = 0;
-long n = strtol(argv[1], &end, 10);
+long n = strtol(argv[1], &end, 10);  // For "12x", n gets 12 and end points at 'x' inside argv[1].
 if (end == argv[1] || *end != '\0' || errno == ERANGE || n < 0) {
     fprintf(stderr, "Invalid line count\n");
     return 1;
@@ -520,7 +520,7 @@ char str1[20] = "Hello ";
 char str2[] = "World!";
 
 // Concatenate str2 to str1 (result is stored in str1)
-strcat(str1, str2);
+strcat(str1, str2);  // Overwrites str1's old '\0' with 'W' and appends a new '\0' after '!'.
 
 // Print str1
 printf("%s", str1);  // Hello World!
@@ -545,7 +545,7 @@ char str1[20] = "Hello World!";
 char str2[20];
 
 // Copy str1 to str2
-strcpy(str2, str1);
+strcpy(str2, str1);  // Copies the characters and '\0' into str2. Each array owns its bytes.
 
 printf("%s", str2); // Hello World!
 ```
@@ -613,12 +613,12 @@ Arrays cannot be reassigned by =
 ```c
 char line[] = "gcd 12 18\n";
 const char *separators = " \t\n";
-char *tokarr[8];
-size_t count = 0;
-char *token = strtok(line, separators);
+char *tokarr[8];  // Eight slots for addresses. The token characters stay in line.
+size_t count = 0;  // Slot 0 is the next free slot.
+char *token = strtok(line, separators);  // token points at 'g' in line. The space after gcd becomes '\0'.
 while (token != NULL && count < sizeof tokarr / sizeof tokarr[0]) {
-    tokarr[count++] = token;
-    token = strtok(NULL, separators);
+    tokarr[count++] = token;  // Save this address in the current slot, then advance count.
+    token = strtok(NULL, separators);  // Resume in line. Get the next token address, or NULL at the end.
 }
 ```
 
@@ -673,7 +673,7 @@ printf("Hello %s", fullName);
 
 💡
 printf("Type your full name: \n");
-fgets(fullName, sizeof(fullName), stdin);
+fgets(fullName, sizeof(fullName), stdin);  // On success, fullName holds the characters read and a terminating '\0'.
 printf("Hello %s", fullName);
 
 // Type your full name: John Doe
@@ -712,7 +712,7 @@ If a newline fits, `fgets` keeps it. A blank line gives `"\n"`. A long line can 
 
 ```c
 int myAge = 43;
-int* ptr = &myAge; // "&" To get memory address
+int* ptr = &myAge;  // ptr holds myAge's address. *ptr reads the integer stored there.
 
 printf("%p", (void *)&myAge); // Outputs 0x7ffe5367e044
 printf("%p\n", (void *)ptr);  // Outputs 0x7ffe5367e044
@@ -725,10 +725,10 @@ printf("%d\n", *ptr); // Outputs 43     --> "*" Dereference
 
 ```c
 int myAge = 43;     // Variable declaration
-int* ptr = &myAge;  // Pointer declaration
+int* ptr = &myAge;  // ptr holds myAge's address. *ptr reads the integer stored there.
 
 // Change the value of myAge with the pointer
-*ptr = 50;
+*ptr = 50;  // myAge changes from 43 to 50. ptr still points to myAge.
 
 // Output the new value of myAge (50)
 printf("%d\n", myAge);
@@ -806,14 +806,14 @@ printf("%d\n", distance); // 3 elements apart
 ```c
 int myNum = 10;       // normal variable
 int *ptr = &myNum;    // pointer to int
-int **pptr = &ptr;    // pointer to pointer
+int **pptr = &ptr;  // pptr points to the variable ptr, which points to myNum.
 
 printf("myNum = %d\n", myNum);    // myNum = 10
 printf("*ptr = %d\n", *ptr);      // *ptr = 10
 printf("**pptr = %d\n", **pptr);  // **pptr = 10
 
 💡
-**pptr = 20; // changes myNum
+**pptr = 20;  // Follow pptr to ptr, then ptr to myNum. Write 20 into myNum.
 printf("myNum = %d\n", myNum); // prints 20
 ```
 
@@ -832,9 +832,9 @@ Swapping two local pointer parameters only exchanges the addresses in those loca
 
 ```c
 void swap(int *a, int *b) {
-    int temp = *a;
-    *a = *b;
-    *b = temp;
+    int temp = *a;  // Save the first integer before overwriting it.
+    *a = *b;  // The caller's first integer now holds the second integer's value.
+    *b = temp;  // The caller's second integer receives the saved first value.
 }
 ```
 
@@ -1229,14 +1229,14 @@ struct Outer {
 
 int main() {
     // 1. ALLOCATE (Outside -> In)
-    struct Outer *outPtr = malloc(sizeof(struct Outer));
+    struct Outer *outPtr = malloc(sizeof(struct Outer));  // On success, outPtr points to an Outer with uninitialized fields.
     if (outPtr == NULL) return 1;
-    outPtr->innerPtr = malloc(sizeof(struct Inner));
+    outPtr->innerPtr = malloc(sizeof(struct Inner));  // Store the allocation result in the Outer object's pointer field.
     if (outPtr->innerPtr == NULL) {
         free(outPtr);
         return 1;
     }
-    outPtr->innerPtr->valuePtr = malloc(sizeof(int));
+    outPtr->innerPtr->valuePtr = malloc(sizeof(int));  // Store the result in Inner. On success it points to space for one int.
 
     if (outPtr->innerPtr->valuePtr == NULL) {
         free(outPtr->innerPtr);
@@ -1245,9 +1245,9 @@ int main() {
     }
 
     // 2. ASSIGN VALUES
-    outPtr->innerPtr->number = 10;
-    outPtr->innerPtr->letter = 'A';
-    *(outPtr->innerPtr->valuePtr) = 42;
+    outPtr->innerPtr->number = 10;  // Write 10 into the number field inside Inner.
+    outPtr->innerPtr->letter = 'A';  // Write 'A' into a separate field of the same Inner.
+    *(outPtr->innerPtr->valuePtr) = 42;  // Follow valuePtr and write 42 into the separately allocated int.
 
     // 3. ACCESS & PRINT
     printf("%d %c %d\n", 
@@ -1284,7 +1284,7 @@ int main() {
  // Create a list and start with enough space for 10 items
   myList.numItems = 0;
   myList.size = 10;
-  myList.data = malloc(myList.size * sizeof(int));
+  myList.data = malloc(myList.size * sizeof(int));  // On success, data points to space for size integers with unspecified values.
 
   // Find out if memory allocation was successful
   if (myList.data == NULL) {
@@ -1304,16 +1304,18 @@ int main() {
   }
 
 // Free the memory when it is no longer needed
-  free(myList.data);
-  myList.data = NULL;
+  free(myList.data);  // Release the integer array. The struct itself is still alive.
+  myList.data = NULL;  // Clear the pointer field explicitly after freeing its array.
 
   return 0;
 }
 ```
 
 ```c
-myList.data = malloc(myList.size * sizeof(int));
-myList.data = calloc(myList.size, sizeof(int));
+// Choose one allocation for data. These are alternative examples.
+myList.data = malloc(myList.size * sizeof(int));  // On success, the elements are uninitialized.
+// Or use the following line in its place:
+// myList.data = calloc(myList.size, sizeof(int));  // On success, every integer starts at 0.
 
 int *ptr1 = malloc(calculated total size);
 int *ptr2 = calloc(amount, size);
@@ -1326,12 +1328,12 @@ int *ptr2 = calloc(amount, size);
 - `malloc` gives uninitialized storage. `calloc` zeroes the allocated bytes. Check the returned pointer before writing. When growing to a positive capacity, keep the original pointer until `realloc` succeeds:
 
 ```c
-char *grown = realloc(builder.buf, new_capacity);
+char *grown = realloc(builder.buf, new_capacity);  // On success, grown holds the resized block, possibly at a new address.
 if (grown == NULL) {
     /* Original buffer is still owned by builder. Handle failure here. */
 } else {
-    builder.buf = grown;
-    builder.capacity = new_capacity;
+    builder.buf = grown;  // Record the valid address so future writes use the resized buffer.
+    builder.capacity = new_capacity;  // Update the available byte count. The string length stays the same.
 }
 ```
 
@@ -1360,7 +1362,7 @@ if (fptr == NULL) return 1;
 fprintf(fptr, "Hello World!");
 
 // Close the file
-fclose(fptr);
+fclose(fptr);  // Close the stream. Further I/O needs an open stream.
 ```
 
 ### Appending
@@ -1377,7 +1379,7 @@ if (fptr == NULL) return 1;
 fprintf(fptr, "\nHi everybody!");
 
 // Close the file
-fclose(fptr);
+fclose(fptr);  // Close the stream. Further I/O needs an open stream.
 
 ```
 
@@ -1404,7 +1406,7 @@ if (fptr != NULL) {
   }
 
   // Close the file
-  fclose(fptr);
+  fclose(fptr);  // Close the stream. Further I/O needs an open stream.
 } else {
   // If the file does not exist
   printf("Not able to open the file.");
@@ -1438,42 +1440,42 @@ struct Node {
 };
 
 struct Node *createNode(int value) {
-  struct Node *newNode = malloc(sizeof(struct Node));
+  struct Node *newNode = malloc(sizeof(struct Node));  // On success, newNode points to fresh storage for one node.
   if (newNode == NULL) {
     printf("Memory allocation failed\n");
     exit(1);
   }
-  newNode->data = value;
-  newNode->next = NULL;
-  return newNode;
+  newNode->data = value;  // Copy the integer into the new node.
+  newNode->next = NULL;  // The new node has no successor yet.
+  return newNode;  // Give the caller the new node's address. The node stays allocated.
 }
 
 // Adds a node at the front, and returns the new head
 struct Node *insertAtFront(struct Node *head, int value) {
   struct Node *newNode = createNode(value);
-  newNode->next = head; // Step 1: point to the current head
-  return newNode;       // Step 2: the new node is the new head
+  newNode->next = head;  // The new node links to the old first node, or NULL for an empty list.
+  return newNode;  // Give the caller the new node's address. The node stays allocated.
 }
 
 void printList(struct Node *head) {
-  struct Node *current = head;
+  struct Node *current = head;  // Copy the first node's address. current can walk while head stays put.
   while (current != NULL) {
     printf("%d -> ", current->data);
-    current = current->next;
+    current = current->next;  // Move current one link forward. The list links stay the same.
   }
   printf("NULL\n");
 }
 
 void freeList(struct Node *head) {
   while (head != NULL) {
-    struct Node *next = head->next;
-    free(head);
-    head = next;
+    struct Node *next = head->next;  // Save the successor's address while head still points to a live node.
+    free(head);  // Release this node. Its successor is still alive if there is one.
+    head = next;  // Use the saved address as head. NULL ends the loop.
   }
 }
 
 int main() {
-  struct Node *head = NULL; // An empty list
+  struct Node *head = NULL;  // The list is empty. head points to no node.
 
   head = insertAtFront(head, 30);
   printList(head);
@@ -1507,20 +1509,20 @@ struct Node {
 };
 
 struct Node *createNode(int value) {
-  struct Node *newNode = malloc(sizeof(struct Node));
+  struct Node *newNode = malloc(sizeof(struct Node));  // On success, newNode points to fresh storage for one node.
   if (newNode == NULL) {
     printf("Memory allocation failed\n");
     exit(1);
   }
-  newNode->data = value;
-  newNode->next = NULL;
-  return newNode;
+  newNode->data = value;  // Copy the integer into the new node.
+  newNode->next = NULL;  // The new node has no successor yet.
+  return newNode;  // Give the caller the new node's address. The node stays allocated.
 }
 
 struct Node *insertAtFront(struct Node *head, int value) {
   struct Node *newNode = createNode(value);
-  newNode->next = head;
-  return newNode;
+  newNode->next = head;  // The new node links to the old first node, or NULL for an empty list.
+  return newNode;  // Give the caller the new node's address. The node stays allocated.
 }
 
 // Deletes the first node with this value, and returns the head
@@ -1532,56 +1534,56 @@ struct Node *deleteValue(struct Node *head, int value) {
 
   // Special case: delete the first node
   if (head->data == value) {
-    struct Node *newHead = head->next;
-    free(head);
-    return newHead;
+    struct Node *newHead = head->next;  // Save the second node's address, or NULL if head is the only node.
+    free(head);  // Release this node. Its successor is still alive if there is one.
+    return newHead;  // Give the caller its replacement head.
   }
 
   // Find the node before the one to delete
-  struct Node *current = head;
+  struct Node *current = head;  // Copy the first node's address. current can walk while head stays put.
   while (current->next != NULL && current->next->data != value) {
-    current = current->next;
+    current = current->next;  // Move current one link forward. The list links stay the same.
   }
 
   // Skip over the node, then free it
   if (current->next != NULL) {
-    struct Node *toDelete = current->next;
-    current->next = toDelete->next;
-    free(toDelete);
+    struct Node *toDelete = current->next;  // Keep the target's address so it can be freed after unlinking.
+    current->next = toDelete->next;  // Link the predecessor directly to the target's successor.
+    free(toDelete);  // Release the unlinked node. The rest of the chain stays reachable.
   }
 
   return head;
 }
 
 void printList(struct Node *head) {
-  struct Node *current = head;
+  struct Node *current = head;  // Copy the first node's address. current can walk while head stays put.
   while (current != NULL) {
     printf("%d -> ", current->data);
-    current = current->next;
+    current = current->next;  // Move current one link forward. The list links stay the same.
   }
   printf("NULL\n");
 }
 
 void freeList(struct Node *head) {
   while (head != NULL) {
-    struct Node *next = head->next;
-    free(head);
-    head = next;
+    struct Node *next = head->next;  // Save the successor's address while head still points to a live node.
+    free(head);  // Release this node. Its successor is still alive if there is one.
+    head = next;  // Use the saved address as head. NULL ends the loop.
   }
 }
 
 int main() {
-  struct Node *head = NULL;
+  struct Node *head = NULL;  // The list is empty. head points to no node.
   head = insertAtFront(head, 40);
   head = insertAtFront(head, 30);
   head = insertAtFront(head, 20);
   head = insertAtFront(head, 10);
   printList(head);
 
-  head = deleteValue(head, 20); // Delete from the middle
+  head = deleteValue(head, 20);  // Remove the middle node. head still points to 10.
   printList(head);
 
-  head = deleteValue(head, 10); // Delete the first node
+  head = deleteValue(head, 10);  // Remove the first node. head now points to 30.
   printList(head);
 
   freeList(head);

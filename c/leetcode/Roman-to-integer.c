@@ -1,3 +1,17 @@
+int romanToInt();
+// when you place main at top, you must call a prototype
+
+int main(void) {
+    const char *tests[] = {"D", "III", "IV", "MCMXCIV"};
+    size_t n = sizeof(tests) / sizeof(tests[0]);
+
+    for (size_t i = 0; i < n; i++) {
+        printf("%s -> %d\n", tests[i], romanToInt((char *)tests[i]));
+    }
+
+    return 0;
+}
+
 int romanToInt(char* s) {
     int i = 0;
     for(; s[i] != '\0'; i++){}
@@ -44,16 +58,7 @@ int romanToInt(char* s) {
 
 }
 
-int main(void) {
-    const char *tests[] = {"D", "III", "IV", "MCMXCIV"};
-    size_t n = sizeof(tests) / sizeof(tests[0]);
 
-    for (size_t i = 0; i < n; i++) {
-        printf("%s -> %d\n", tests[i], romanToInt((char *)tests[i]));
-    }
-
-    return 0;
-}
 
 // Alternative shorter
 // No malloc

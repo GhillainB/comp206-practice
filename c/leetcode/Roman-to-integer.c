@@ -1,4 +1,7 @@
-int romanToInt();
+#include <stdio.h>
+
+// Prototype: includes types AND names
+int romanToInt(char* s);
 // when you place main at top, you must call a prototype
 
 int main(void) {

@@ -878,8 +878,7 @@ int main() {
 
 ### ⚠️ Why we need pointers
 
-Functions receiving arguments as values cannot be used to change values
-They only create copies, the original fails to change
+C passes every argument by value. An `int` parameter holds a copy of the caller’s integer. Assigning to the parameter updates that local copy. A pointer parameter holds a copy of an address, so writing through it updates the object at that address.
 
 ```c
 void addTen(int x) {
@@ -894,7 +893,7 @@ int main() {
 }
 ```
 
-Getting the sum requires a return but you cant print myNum and get something else
+To keep the result in `myNum`, return the sum and assign it in the caller.
 
 ```c
 #include <stdio.h>
@@ -913,7 +912,7 @@ int main() {
 
 ### Modify the original through a pointer
 
-The First code but allow original value to be changed by function
+Here the caller supplies `&myNum`. Inside `addTen`, `*x` names that same integer.
 
 ```c
 void addTen(int *x) {
@@ -929,6 +928,41 @@ int main() {
 ```
 
 💡 This is how `scanf("%d", &myNum)` manages to edit value of something by taking memory address
+
+### Worked algorithm — pop the last item from a stack
+
+Think of the count in your ring buffer. A caller wants to know three things after a pop: **did it work, which item came out, and how many remain?** Here the stack is a small array. Return success with a `bool`, and use two pointers for the caller’s variables that need new values.
+
+```c
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdio.h>
+
+bool pop(const int items[], size_t *count, int *out) {
+    if (*count == 0) return false;  // Empty stack. Leave count and out alone.
+
+    *out = items[*count - 1];      // Copy the last active item into the caller's variable.
+    *count = *count - 1;           // Shrink the active range by one. The array bytes stay put.
+    return true;                   // Tell the caller it received an item.
+}
+
+int main(void) {
+    int items[] = {10, 20, 30};
+    size_t count = 3;
+    int last = 0;
+
+    if (pop(items, &count, &last)) {
+        printf("last = %d, count = %zu\n", last, count);  // last = 30, count = 2
+    }
+    return 0;
+}
+```
+
+**Trace it once.** With `count == 3`, the last active index is 2. The first assignment writes `items[2]` (30) into `last`. The second writes 2 into `count`. The 30 still occupies slot 2, but the active stack now contains only 10 and 20. The next pop would read slot 1.
+
+**Where does the write land?** If the function took `int out`, then `out = 30` would write 30 into its local parameter and `last` would stay 0. With `int *out` and the call argument `&last`, the expression `*out` names `last` itself. The assignment operator works in both cases. Its left-hand side tells you which object receives the value.
+
+**Connection to your swap and sum/difference exercises.** Even in the same function, `a = b;` followed by `b = a;` loses the old value of `a` at the first assignment. A temporary preserves an old value you still need. A pointer solves a different problem: it lets a helper write into the caller’s variable. A helper computing both sum and difference can need both ideas: read the original values before writing either result through its pointer.
 
 ### Recursion in C
 

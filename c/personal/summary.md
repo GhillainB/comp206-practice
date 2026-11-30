@@ -21,6 +21,8 @@
 - [15. 🏗️ STRUCTURES, UNIONS & TYPEDEF](#section-15)
 - [16. 💾 MEMORY ALLOCATION](#section-16)
 - [17. 📁 FILES](#section-17)
+- [18. 🔗 LINKED LISTS](#section-18)
+
 
 ---
 
@@ -30,8 +32,24 @@
 
 ### Compile and run
 
-1. gcc is done after every edit on file.c
-2. Only a.out compiled file is run
+Recompile after editing a source file. `gcc file.c` creates `a.out` by default. Run it with `./a.out`. With `-o lastlines`, run `./lastlines`.
+
+### HW8 — how the Makefile pieces fit
+
+The header declares the interface. Each `.c` file compiles to an object file. The final command links the objects into one executable. If the header changes, rebuild each object that includes it. Makefile recipe lines begin with a tab.
+
+```makefile
+lastlines: main.o ringbuffer.o
+	gcc main.o ringbuffer.o -o lastlines
+
+main.o: main.c ringbuffer.h
+	gcc -Wall -Wextra -c main.c
+
+ringbuffer.o: ringbuffer.c ringbuffer.h
+	gcc -Wall -Wextra -c ringbuffer.c
+```
+
+For HW5 on Linux, put the math library after the source or objects when linking, e.g. `gcc minicalc.c -o minicalc -lm`.
 
 ### Comments
 
@@ -53,7 +71,9 @@
 ```c
 #include <stdio.h> // I/O input output operations: printf, scanf, fgets
 #include <string.h> // strlen, strcpy, strcmp
-#include <stdlib.h> // malloc
+#include <stdlib.h> // malloc, calloc, realloc, free, strtol, strtod
+#include <errno.h> // errno, ERANGE for conversion range checks
+#include <math.h> // sqrt, ceil, floor, pow
 #include <ctype.h> // isupper, isalnum, tolower
 #include <stdbool.h> // bool istrue = true;
 ```
@@ -68,7 +88,8 @@
 
 ### printf reminders
 
-- every printf should end in a newline or the terminal will add "%" sign
+- End a completed output line with `\n`. Some shells display a `%` marker after output that lacks a final newline.
+- `printf` writes to stdout. `fprintf(stderr, "Invalid argument\n");` writes a diagnostic. Both usually appear in the terminal. Run `./minicalc >results.txt` to redirect stdout while diagnostics stay visible.
 - printf formula is printf("%.3s", "Hello"); don't forget quotation marks
 
 ### Escape characters
@@ -83,18 +104,18 @@
 
 ```c
     "%.3f"
-    %f --> float
+    %f --> printf: float (promoted to double) or double; scanf: float *
     %d --> int
     %c --> char
     %s --> string
-    %lf --> double
-    %p --> address // printf("%p", &myAge); // Outputs 0x7ffe5367e044
+    %lf --> scanf: double *
+    %p --> address // printf("%p", (void *)&myAge); // Outputs 0x7ffe5367e044
                    // int* ptr = &myAge;
-                   // printf("%p\n", ptr); // Outputs 0x7ffe5367e044
+                   // printf("%p\n", (void *)ptr); // Outputs 0x7ffe5367e044
                    // pointers store address
 
     short int small = -100;                     // smaller int             --> %hd
-    unsigned int count = 25;                    // only positive int      --> %ud
+    unsigned int count = 25;                    // zero or positive int      --> %u
     long int big = 1234567890;                  // larger int             --> %ld
     long long int veryBig = 9223372036854775807; // very large int        --> %lld
     unsigned long long int huge = 18446744073709551615U; // very large, positive --> %llu
@@ -124,13 +145,13 @@
     double myDouble;
     char myChar;
 
-    printf("%zu\n", sizeof(myInt)); --> 4 bytes = (32 bits); each byte = 8 bits
-    printf("%zu\n", sizeof(myFloat)); --> 4
-    printf("%zu\n", sizeof(myDouble)); --> 8
-    printf("%zu\n", sizeof(myChar)); --> 1
+    printf("%zu\n", sizeof(myInt)); // Example: 4 bytes (32 bits on an 8-bit-byte system)
+    printf("%zu\n", sizeof(myFloat)); // 4
+    printf("%zu\n", sizeof(myDouble)); // 8
+    printf("%zu\n", sizeof(myChar)); // 1
 
-int arr[]={10,20,30,40,50}
-printf("%zu\n", sizeof(arr)); --> int(4 bytes) x arrindex(5) = 20
+int arr[] = {10, 20, 30, 40, 50};
+printf("%zu\n", sizeof(arr)); // 5 elements × sizeof(int), e.g. 20 bytes
 
 ```
 
@@ -140,6 +161,29 @@ printf("%zu\n", sizeof(arr)); --> int(4 bytes) x arrindex(5) = 20
  int myInt = 9.99;
  printf("%d", myInt); // 9
 ```
+
+### HW8 — did `strtol` read the whole argument?
+
+In `lastlines`, check that the expected arguments exist before reading `argv[1]`. For a nonnegative count stored as a `long`:
+
+```c
+char *end;
+errno = 0;
+long n = strtol(argv[1], &end, 10);
+if (end == argv[1] || *end != '\0' || errno == ERANGE || n < 0) {
+    fprintf(stderr, "Invalid line count\n");
+    return 1;
+}
+```
+
+| Input | Where does `end` point? | Decision |
+| --- | --- | --- |
+| `"12"` | At the terminating `'\0'` | Accept 12. |
+| `"12x"` | At `'x'` | Reject trailing text. |
+| `""` | At the start | Reject because no digits were read. |
+| `"0"` | At the terminating `'\0'` | Valid zero. Handle the empty result before ring indexing. |
+
+If the destination type is narrower, check its range before converting. For HW5 decimal input, `strtod(text, &end)` uses the same end-pointer idea. With a line from `fgets`, remove its captured newline first if you require an exact match.
 
 ---
 
@@ -151,8 +195,8 @@ printf("%zu\n", sizeof(arr)); --> int(4 bytes) x arrindex(5) = 20
 
 ### ⚠️ C versus Bash
 
-- In C, 0 means False/Error (or success for strcmp/main),
-- and 1 means True/Success.
+- In a C condition, zero is false and any nonzero value is true.
+- Read a return value according to the function. `strcmp(a, b) == 0` means equal. `return 0;` from `main` signals success to the shell.
 
 - In Bash, 0 means Success (Exit Code 0),
 - and any non-zero number (1 to 255) means Error.
@@ -213,10 +257,12 @@ if (condition1) {
 ```
 
 ```c
-One-lined if statement
+// Conditional expression: choose between two values.
 
 condition ? expression_if_true : expression_if_false;
 int max = (a > b) ? a : b;
+// return is a statement. For an early exit, write:
+if (scanf("%d", &space) != 1) return 1;
 
 ```
 
@@ -322,19 +368,15 @@ for (i = 1; i <= 2; ++i) {
     char a = 67, z = 122;
     printf("%c", a);
     printf("%c", z);
-    A = 65
-    Z = 90
-    0 = 48
-    9 = 57
+    // ASCII: 'A' = 65, 'Z' = 90, '0' = 48, '9' = 57
 ```
 
 ```c
-    char myText = 'Hello';
-    printf("%c", myText); --> only prints '0'
-    so char myText [] = "Hello" ✅
+    // char myText = 'Hello';  // Multicharacter constant: no portable output.
+    char myText[] = "Hello";
     
     char m = 'A'; --> single quote for one character
-    char m = "Hello" --> double quote for a string
+    char word[] = "Hello"; // double quotes for a string
 ```
 
 ```c
@@ -454,7 +496,7 @@ printf("%zu", sizeof(greetings));  // 6 = H-e-l-l-o-\0
 #include <string.h>
 
 char carName[] = "Volvo";
-int length = strlen(carName); // strlen (thanks to string.h) ≠ sizeof counts \0
+int length = strlen(carName); // strlen excludes '\0'. sizeof carName counts all 6 array bytes.
 int i;
 
 for (i = 0; i < length; ++i) {
@@ -519,7 +561,7 @@ char str3[] = "Hi";
 printf("%d\n", strcmp(str1, str2));  // Returns 0 (the strings are equal)
 
 // Compare str1 and str3, and print the result
-printf("%d\n", strcmp(str1, str3));  // Returns -4 (the strings are not equal) --> the exact number differs with complilers
+printf("%d\n", strcmp(str1, str3));  // Negative: "Hello" sorts before "Hi". Only the sign is guaranteed.
 ```
 
 ### Character arrays versus strings
@@ -566,6 +608,24 @@ Arrays cannot be reassigned by =
     strcpy(message, "Hello");
 ```
 
+### HW6 — why does `strtok` take `NULL` on the second call?
+
+```c
+char line[] = "gcd 12 18\n";
+const char *separators = " \t\n";
+char *tokarr[8];
+size_t count = 0;
+char *token = strtok(line, separators);
+while (token != NULL && count < sizeof tokarr / sizeof tokarr[0]) {
+    tokarr[count++] = token;
+    token = strtok(NULL, separators);
+}
+```
+
+The first call starts scanning the writable array. Later calls resume the same scan. Repeated separators are skipped. Here `count == 3`, the command is `tokarr[0]`, and the last operand is `tokarr[count - 1]`. Each token points into `line`, where delimiters were replaced by `'\0'`. Use the tokens before reading the next line into that buffer.
+
+In the REPL, check `token != NULL` after the loop for excess tokens. A blank line gives `count == 0`, so `continue` before accessing `tokarr[0]`. Compare the command with `strcmp(tokarr[0], "exit") == 0`. Use `break` to leave the loop, or `return` to leave the current function. End the read loop when `fgets` returns `NULL`.
+
 ---
 
 [⬆️ Back to contents](#contents)
@@ -596,7 +656,7 @@ char firstName[30];
 printf("Enter your first name: \n");
 
 // Get and save the text
-scanf("%s", firstName);
+scanf("%29s", firstName);
 
 printf("Hello %s", firstName);
 ```
@@ -605,7 +665,7 @@ printf("Hello %s", firstName);
 char fullName[30];
 
 printf("Type your full name: \n");
-scanf("%s", fullName);
+scanf("%29s", fullName);
 printf("Hello %s", fullName);
 
 // Type your full name: John Doe
@@ -620,36 +680,27 @@ printf("Hello %s", fullName);
 // Hello John Doe
 ```
 
-### Formula
+### What do I check after reading?
 
-```c
-scanf("format_specifier", &variableName);
-fgets(&variableName, sizeof(variableName), stdin); // fgets(&variableName, size, stdin);
+| Call | Success | When the read fails |
+| --- | --- | --- |
+| `scanf("%d", &space)` | Returns 1 after assigning one integer. | Returns 0 on a matching failure (e.g. `abc`), or `EOF` on input failure before assignment. |
+| `fgets(line, sizeof line, stdin)` for a local `char line[128]` | Returns `line`, reads up to 127 characters, and adds `'\0'`. | Returns `NULL` on EOF before any character or on a read error. Check the call before using the buffer. |
 
-/* For primitive variables (int, char, float, double):
-Always use & (e.g., &myNum, &myChar) because they don't automatically decay into addresses.
+Pass `&space` so `scanf` can write into the integer. Pass `line` to `fgets` because the array expression already supplies a pointer to its first character. In a function parameter declared `char line[]`, pass the buffer capacity separately. There, `sizeof line` measures a pointer.
 
-For character arrays / strings (char fullName[30]):
-Never use &. The array name is the address! */
-
-⚠️
-fgets reads at most size - 1 characters, reserving space for '\0'.
-fgets keeps the newline ('\n') from pressing Enter when there’s room, so no need of "%s\n"
-```
-
-⛔️ fgets reads file through file pointers
-to be continued...
+If a newline fits, `fgets` keeps it. A blank line gives `"\n"`. A long line can take several reads. For a file, pass its opened `FILE *` in place of `stdin`.
 
 ### fgets versus scanf — comparison
 
 | Scenario | `fgets()` (Recommended) | `scanf()` | Key Difference |
 | :--- | :--- | :--- | :--- |
-| **Read a Single Word** | `char word[20];`<br>`fgets(word, sizeof(word), stdin);`<br>`word[strcspn(word, "\n")] = '\0';` | `char word[20];`<br>`scanf("%19s", word);` | `fgets()` captures `\n` (must strip it). `scanf()` stops at whitespace and needs `%19s` to avoid overflow. |
+| **Read a Single Word** | `char word[20];`<br>`fgets(word, sizeof(word), stdin);`<br>`word[strcspn(word, "\n")] = '\0';` | `char word[20];`<br>`scanf("%19s", word);` | `fgets()` reads spaces too. Strip a captured newline if needed, after a successful read. `scanf()` stops at whitespace and needs `%19s` to avoid overflow. |
 | **Read a Full Line** | `char line[100];`<br>`fgets(line, sizeof(line), stdin);`<br>`line[strcspn(line, "\n")] = '\0';` | `char line[100];`<br>`scanf(" %99[^\n]", line);` | `fgets()` reads spaces natively. `scanf()` requires a leading space and scanset (`%[^\n]`). |
-| **Read an Integer** | `char buf[32], *end;`<br>`if (fgets(buf, sizeof(buf), stdin))`<br>`  long n = strtol(buf, &end, 10);` | `int n;`<br>`if (scanf("%d", &n) != 1)`<br>`  /* invalid input */` | `fgets()` + `strtol()` consumes the whole line. `scanf()` leaves bad characters stuck in `stdin`. |
-| **Mix Numbers & Strings** | `fgets(buf, sizeof(buf), stdin);`<br>`int age = atoi(buf);`<br>`fgets(name, sizeof(name), stdin);` | `scanf("%d", &age);`<br>`getchar(); /* clear \n */`<br>`fgets(name, sizeof(name), stdin);` | `fgets()` consumes `\n` every time. `scanf("%d")` leaves `\n` in the buffer, skipping the next line read. |
+| **Read an Integer** | `char buf[32], *end;`<br>`if (fgets(buf, sizeof(buf), stdin))`<br>`  { long n = strtol(buf, &end, 10); /* validate end and range */ }` | `int n;`<br>`if (scanf("%d", &n) != 1)`<br>`  /* invalid input */` | `fgets()` reads a chunk. `strtol()` stops at the first unconverted character. `scanf()` leaves bad characters stuck in `stdin`. |
+| **Mix Numbers & Strings** | `fgets(buf, sizeof(buf), stdin);`<br>`int age = atoi(buf);`<br>`fgets(name, sizeof(name), stdin);` | `scanf("%d", &age);`<br>`getchar(); /* clear \n */`<br>`fgets(name, sizeof(name), stdin);` | After a number, `getchar()` consumes exactly one character. If trailing spaces are possible, drain through newline or EOF before reading the next line. `atoi` cannot distinguish invalid input from zero. |
 | **Read from a File** | `FILE *fp = fopen("data.txt", "r");`<br>`while (fgets(buf, sizeof(buf), fp))` | `FILE *fp = fopen("data.txt", "r");`<br>`while (fscanf(fp, "%d", &val) == 1)` | `fgets()` takes any `FILE*` stream directly. `scanf()` only reads `stdin` (must use `fscanf()`). |
-| **Error & EOF Check** | `if (fgets(buf, sizeof(buf), stdin) == NULL)` | `int rc = scanf("%d", &n);`<br>`if (rc == EOF \|\| rc != 1)` | `fgets()` returns `NULL` on EOF/error. `scanf()` returns `EOF` or the count of matched items. |
+| **Error & EOF Check** | `if (fgets(buf, sizeof(buf), stdin) == NULL)` | `int rc = scanf("%d", &n);`<br>`if (rc != 1)` | `fgets()` returns `NULL` on EOF/error. `scanf()` returns `EOF` or the count of assignments. |
 
 ---
 
@@ -663,8 +714,8 @@ to be continued...
 int myAge = 43;
 int* ptr = &myAge; // "&" To get memory address
 
-printf("%p", &myAge); // Outputs 0x7ffe5367e044
-printf("%p\n", ptr);  // Outputs 0x7ffe5367e044
+printf("%p", (void *)&myAge); // Outputs 0x7ffe5367e044
+printf("%p\n", (void *)ptr);  // Outputs 0x7ffe5367e044
 printf("%d\n", *ptr); // Outputs 43     --> "*" Dereference
 
 // pointers store address
@@ -706,8 +757,8 @@ int myNumbers[4] = {25, 50, 75, 100};
 
 // it's like int *myNumbers = &myNumbers[0]
 
-printf("%p\n", myNumbers);  // Get the memory address of the myNumbers array
-printf("%p\n", &myNumbers[0]); // Get the memory address of the first array element
+printf("%p\n", (void *)myNumbers);  // Get the memory address of the myNumbers array
+printf("%p\n", (void *)&myNumbers[0]); // Get the memory address of the first array element
 
 printf("%d", *myNumbers); // Get the value of the first element in myNumbers
 
@@ -764,6 +815,27 @@ printf("**pptr = %d\n", **pptr);  // **pptr = 10
 💡
 **pptr = 20; // changes myNum
 printf("myNum = %d\n", myNum); // prints 20
+```
+
+### Is this a character or an address?
+
+With `char line[] = "open";` and `char *end = &line[2];`:
+
+| Expression | What am I comparing? | Result |
+| --- | --- | --- |
+| `line[0] == 'o'` or `*line == 'o'` | First character with a character | True |
+| `&line[2] == end` | Two addresses | True |
+| `line[2] == *end` | Two characters | True |
+| `line[2] == end` | A character with a pointer | Wrong types |
+
+Swapping two local pointer parameters only exchanges the addresses in those local variables. To swap the caller’s two integers, call `swap(&a, &b)` and exchange the values through the pointers.
+
+```c
+void swap(int *a, int *b) {
+    int temp = *a;
+    *a = *b;
+    *b = temp;
+}
 ```
 
 ---
@@ -856,7 +928,7 @@ int main() {
 }
 ```
 
-💡 This is how scanf("%d%, &myNum) manages to edit value of something by taking memory address
+💡 This is how `scanf("%d", &myNum)` manages to edit value of something by taking memory address
 
 ### Recursion in C
 
@@ -887,6 +959,15 @@ sum(0) = 0
 
 ```
 
+### HW5 to HW6 — where do the command and operands start?
+
+| Invocation | Command | First operand | Last operand |
+| --- | --- | --- | --- |
+| Shell runs `./minicalc gcd 12 18` | `argv[1]` | `argv[2]` | `argv[argc - 1]` |
+| REPL tokenizes `gcd 12 18` | `tokarr[0]` | `tokarr[1]` | `tokarr[count - 1]` |
+
+If a handler receives `argc - 1, argv + 1` from `main`, its own index 0 is already the command. Check operand counts using the handler’s view. A loop over every remaining operand uses `i < count`; `i < count - 1` skips the last one.
+
 ---
 
 [⬆️ Back to contents](#contents)
@@ -910,7 +991,7 @@ ptr(5, 3);
 ```
 
 ```c
-void greet(void (*func)()) {
+void greet(void (*func)(void)) {
   func();  }
 // function greet takes a pointer function (with no parameter) and calls it, returning void
 // Function (void (*func)()) is called a "Callback function" --> called from elsewhere
@@ -927,6 +1008,7 @@ void calculate(void (*callback)(int, int), int x, int y) {
 int main() {
   calculate(addNumbers, 5, 3);
   return 0;
+}
 
 ```
 
@@ -957,7 +1039,7 @@ int main() {
   printf("x = %d, y = %d\n\n", x, y);
   printf("Choose an operation:\n");
   printf("0: Add\n1: Subtract\n2: Multiply\n");
-  scanf("%d", &choice);
+  if (scanf("%d", &choice) != 1) return 1;
 
   if (choice >= 0 && choice < 3) {
     operations[choice](x, y);
@@ -1064,9 +1146,7 @@ struct can be copied to another member and also modified
 
 A Struct ends with ";" ⚠️⛔️❗️❗️... unlike a function: End struct with "};"
 
-### Unions
-
-### Unions: A struct where all members share the same memory
+### Unions — all members share the same storage
 
 ```c
 union myUnion {
@@ -1132,6 +1212,59 @@ char *sort1 = (char*) calloc(strlen(s1) + 1, sizeof(s1[0])); ✅
 
 ```
 
+### Nested struct pointers (my “3D file search” example)
+```c
+#include <stdio.h>
+#include <stdlib.h> // Required for malloc and free
+
+struct Inner {
+    int number;
+    char letter;
+    int *valuePtr;
+};
+
+struct Outer {
+    struct Inner *innerPtr;
+};
+
+int main() {
+    // 1. ALLOCATE (Outside -> In)
+    struct Outer *outPtr = malloc(sizeof(struct Outer));
+    if (outPtr == NULL) return 1;
+    outPtr->innerPtr = malloc(sizeof(struct Inner));
+    if (outPtr->innerPtr == NULL) {
+        free(outPtr);
+        return 1;
+    }
+    outPtr->innerPtr->valuePtr = malloc(sizeof(int));
+
+    if (outPtr->innerPtr->valuePtr == NULL) {
+        free(outPtr->innerPtr);
+        free(outPtr);
+        return 1;
+    }
+
+    // 2. ASSIGN VALUES
+    outPtr->innerPtr->number = 10;
+    outPtr->innerPtr->letter = 'A';
+    *(outPtr->innerPtr->valuePtr) = 42;
+
+    // 3. ACCESS & PRINT
+    printf("%d %c %d\n", 
+           outPtr->innerPtr->number, 
+           outPtr->innerPtr->letter, 
+           *(outPtr->innerPtr->valuePtr)); // Output: 10 A 42
+
+    // 4. FREE MEMORY (Inside -> Out: reverse of allocation)
+    free(outPtr->innerPtr->valuePtr); // Free deepest pointer first
+    free(outPtr->innerPtr);           // Free middle struct second
+    free(outPtr);                     // Free outer struct last
+
+    return 0;
+}
+
+```
+
 ### Dynamic list example
 
 ```c
@@ -1168,6 +1301,7 @@ int main() {
   // Display the contents of the list
   for (j = 0; j < myList.numItems; j++) {
     printf("%d ", myList.data[j]);
+  }
 
 // Free the memory when it is no longer needed
   free(myList.data);
@@ -1185,6 +1319,25 @@ int *ptr1 = malloc(calculated total size);
 int *ptr2 = calloc(amount, size);
 ```
 
+### HW7 — string builder size, capacity and ownership
+
+- `sb_init` returns a struct by value. Access its buffer as `builder.buf`. Pass `&builder` to a function that must update its fields. Inside that function, `p->buf` means `(*p).buf`.
+- For a builder that stores a terminated string, appending `n` characters to `size` existing characters needs `size + n + 1` bytes. Example: `"cat"` has size 3. Appending `"s"` needs capacity 5 for `"cats\0"`. Check that the required size and any doubling fit in `size_t`.
+- `malloc` gives uninitialized storage. `calloc` zeroes the allocated bytes. Check the returned pointer before writing. When growing to a positive capacity, keep the original pointer until `realloc` succeeds:
+
+```c
+char *grown = realloc(builder.buf, new_capacity);
+if (grown == NULL) {
+    /* Original buffer is still owned by builder. Handle failure here. */
+} else {
+    builder.buf = grown;
+    builder.capacity = new_capacity;
+}
+```
+
+- In `sb_appendn`, copy the requested bytes starting at the old size, update the size, then write `'\0'` at the new end if maintaining a C string. `sb_append` can use `strlen(src)` for the count.
+- `sb_copy_to` writes into caller-provided space. Reserve a byte for the terminator. `sb_build` returns a separately allocated string that the caller frees. Destroy the builder once when finished. Copying a struct with a pointer field copies the address, so two struct copies can still point at the same allocation.
+
 ---
 
 [⬆️ Back to contents](#contents)
@@ -1201,6 +1354,8 @@ FILE *fptr;
 // Create a file
 fptr = fopen("filename.txt", "w");  // "C:\\directoryname\\filename.txt", "w"
 
+if (fptr == NULL) return 1;
+
 // Writing
 fprintf(fptr, "Hello World!");
 
@@ -1215,6 +1370,8 @@ FILE *fptr;
 
 // Open a file in append mode
 fptr = fopen("filename.txt", "a");
+
+if (fptr == NULL) return 1;
 
 // Append some text to the file
 fprintf(fptr, "\nHi everybody!");
@@ -1253,50 +1410,23 @@ if (fptr != NULL) {
   printf("Not able to open the file.");
 }
 ```
-##
-## Additions
-### 3D file search
-```c
-#include <stdio.h>
-#include <stdlib.h> // Required for malloc and free
 
-struct Inner {
-    int number;
-    char letter;
-    int *valuePtr;
-};
+### HW8 — reading the last N lines
 
-struct Outer {
-    struct Inner *innerPtr;
-};
+1. Parse the count. For `N == 0`, the result has zero lines. Handle this before any wraparound calculation such as `(index + 1) % N`. Remainder by zero is undefined and caused the “floating point exception” in HW8.
+2. Check the result of `fopen` before using it. Initialize the ring, then read with `while (fgets(line, sizeof line, fp) != NULL)`. Push each successful read. The ring must keep its own copy because the next read reuses `line`.
+3. After the loop, `ferror(fp)` distinguishes a read error from normal EOF. On success, pop from oldest to newest and use `fputs(line, stdout)` to preserve existing newlines. Destroy the ring and close the file on both paths.
 
-int main() {
-    // 1. ALLOCATE (Outside -> In)
-    struct Outer *outPtr = malloc(sizeof(struct Outer));
-    outPtr->innerPtr = malloc(sizeof(struct Inner));
-    outPtr->innerPtr->valuePtr = malloc(sizeof(int));
+Trace: with capacity 2 and input lines A, B, C, pushing C evicts A. Pop order is B, then C. With `char line[128]`, a read holds up to 127 characters. Longer physical lines span multiple reads.
 
-    // 2. ASSIGN VALUES
-    outPtr->innerPtr->number = 10;
-    outPtr->innerPtr->letter = 'A';
-    *(outPtr->innerPtr->valuePtr) = 42;
+---
 
-    // 3. ACCESS & PRINT
-    printf("%d %c %d\n", 
-           outPtr->innerPtr->number, 
-           outPtr->innerPtr->letter, 
-           *(outPtr->innerPtr->valuePtr)); // Output: 10 A 42
+[⬆️ Back to contents](#contents)
 
-    // 4. FREE MEMORY (Inside -> Out: reverse of allocation)
-    free(outPtr->innerPtr->valuePtr); // Free deepest pointer first
-    free(outPtr->innerPtr);           // Free middle struct second
-    free(outPtr);                     // Free outer struct last
+<a id="section-18"></a>
 
-    return 0;
-}
+## 18. 🔗 LINKED LISTS
 
-```
-### Linked List
 ### Insert in front
 ```c
 #include <stdio.h>
@@ -1357,8 +1487,11 @@ int main() {
   freeList(head);
   return 0;
 }
-Result:
+```
 
+Result
+
+```text
 30 -> NULL
 20 -> 30 -> NULL
 10 -> 20 -> 30 -> NULL
@@ -1454,8 +1587,11 @@ int main() {
   freeList(head);
   return 0;
 }
-Result:
+```
 
+Result
+
+```text
 10 -> 20 -> 30 -> 40 -> NULL
 10 -> 30 -> 40 -> NULL
 30 -> 40 -> NULL

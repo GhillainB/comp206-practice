@@ -20,3 +20,5 @@ int main()
     
     return 0;
 }
+
+// Remember to make a function

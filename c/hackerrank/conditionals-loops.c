@@ -8,9 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+//prototype calling
 char* readline();
-
-
 
 int main()
 {

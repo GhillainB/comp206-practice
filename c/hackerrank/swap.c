@@ -30,6 +30,6 @@ int main(void) {
     printf("Back in main: x=%d, y=%d\n", x, y);
 }
 
-Output:
-Inside swap: a=10, b=5
-Back in main: x=5, y=10
+// Output:
+// Inside swap: a=10, b=5
+// Back in main: x=5, y=10

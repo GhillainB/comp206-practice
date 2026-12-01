@@ -7,6 +7,7 @@ Print the sum and difference of two int variable on a new line.
 Print the sum and difference of two float variable rounded to one decimal place on a new line.
 */
 
+
 #include <stdio.h>
 #include <string.h>
 #include <math.h>

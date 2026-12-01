@@ -3,6 +3,8 @@ The function receives two integer pointers, int* a and int* b.
 Set the value of a to their sum, and b to their absolute difference. --> not changing pointers but their values
 There is no return value, and no return statement is needed. */
 
+
+
 #include <stdio.h>
 
 void update(int *a,int *b) {

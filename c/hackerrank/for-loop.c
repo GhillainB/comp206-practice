@@ -22,6 +22,9 @@ int main()
             case 9: printf("nine\n"); break;
         }
 
-
+    }
+    for (; i<=b; i++){
+        
+    }
 
 }

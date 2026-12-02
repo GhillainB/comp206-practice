@@ -3,8 +3,7 @@
 #include <math.h>
 #include <stdlib.h>
 
-int main() 
-{
+int main() {
     int a, b;
     scanf("%d\n%d", &a, &b);
     
@@ -26,5 +25,5 @@ int main()
     for (; i<=b; i++){
         ((i%2) == 0)? printf("even\n") : printf("odd\n");
     }
-
+    return 0;    
 }

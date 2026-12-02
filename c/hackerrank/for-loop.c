@@ -7,8 +7,9 @@ int main()
 {
     int a, b;
     scanf("%d\n%d", &a, &b);
-
-
+    
+    int i = a;
+    for (; i<=b && i<=9; i++){
 
 
 

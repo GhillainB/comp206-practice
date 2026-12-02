@@ -27,3 +27,15 @@ int main() {
     }
     return 0;    
 }
+
+/*
+Input (stdin)
+8
+11
+
+Your Output (stdout)
+eight
+nine
+even
+odd
+*/

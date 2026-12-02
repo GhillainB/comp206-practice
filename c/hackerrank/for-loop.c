@@ -3,3 +3,14 @@
 #include <math.h>
 #include <stdlib.h>
 
+int main() 
+{
+    int a, b;
+    scanf("%d\n%d", &a, &b);
+
+
+
+
+
+
+}

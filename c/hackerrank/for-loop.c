@@ -10,6 +10,13 @@ int main()
     
     int i = a;
     for (; i<=b && i<=9; i++){
+        switch (i){
+            case 1: printf("one\n"); break;
+            case 2: printf("two\n"); break;
+            case 3: printf("three\n"); break;
+            case 4: printf("four\n"); break;
+            case 5: printf("five\n"); break;
+            case 6: printf("six\n"); break;
 
 
 

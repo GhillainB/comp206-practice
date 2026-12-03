@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// ⚠️ free only used in main after values have been displayed
+
 char* longestCommonPrefix(char** strs, int strsSize);
 
 int main(void) {

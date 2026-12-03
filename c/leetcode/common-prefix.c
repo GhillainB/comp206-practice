@@ -25,8 +25,9 @@ int main(void) {
 
 
 char* longestCommonPrefix(char** strs, int strsSize) {
-    char *temp = calloc (201, sizeof(char));
-    char *result = calloc (201, sizeof(char));
+    int size = strlen(strs[0])+1;
+    char *temp = calloc (size, sizeof(char));
+    char *result = calloc (size, sizeof(char));
     strcpy(temp, strs[0]);
 
     for (int i = 1; i<strsSize; i++){

@@ -2,6 +2,8 @@
 
 <a id="contents"></a>
 
+[🧵 String mistakes and solutions — worked examples](mistakes-and-solutions.md)
+
 ## 📑 Contents
 
 - [1. 🛠️ COMPILING & COMMENTS](#section-1)

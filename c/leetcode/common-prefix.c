@@ -1,3 +1,29 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+char* longestCommonPrefix(char** strs, int strsSize);
+
+int main(void) {
+    char *case1[] = {"flower", "flow", "flight"};
+    int size1 = sizeof(case1) / sizeof(case1[0]);
+    char *ans1 = longestCommonPrefix(case1, size1);
+    if (ans1 != NULL) {
+        printf("Case 1: \"%s\"\n", ans1);
+        free(ans1);
+    }
+
+    char *case2[] = {"dog", "racecar", "car"};
+    int size2 = sizeof(case2) / sizeof(case2[0]);
+    char *ans2 = longestCommonPrefix(case2, size2);
+    if (ans2 != NULL) {
+        printf("Case 2: \"%s\"\n", ans2);
+        free(ans2);
+    }
+
+    return 0;
+}
+
+
 char* longestCommonPrefix(char** strs, int strsSize) {
     char *temp = calloc (201, sizeof(char));
     char *result = calloc (201, sizeof(char));

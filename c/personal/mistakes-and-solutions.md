@@ -1,0 +1,182 @@
+# 🧵 C mistakes & solutions — strings and storage
+
+[Back to the C quick reference](summary.md)
+
+## 📑 Contents
+
+- [1. Where can temp write?](#storage)
+- [2. What does strcpy overwrite?](#copy)
+- [3. What does each index of char ** give me?](#words)
+- [4. How much space does a function parameter need?](#length)
+- [5. Can I use the result after the function returns?](#lifetime)
+- [6. What if the next character won't fit?](#growth)
+
+The short examples go inside `main` with `<stdio.h>`, `<string.h>`, and `<stdlib.h>` included. Sections 5 and 6 are complete programs. Lines marked “Mistake” stay commented out.
+
+<a id="storage"></a>
+
+## 1. Where can temp write?
+
+`char *temp;` inside a function declares a pointer. Before writing `temp[i]`, give it the address of a writable slot.
+
+```c
+char str[20] = "";         // All 20 slots start at zero.
+char *temp;                // No character storage has been selected yet.
+// temp[0] = 'a';         // Mistake: temp has no initialized address.
+temp = str;                // Copy the address of str[0] into temp.
+temp[0] = 'a';             // Changes str[0]. str[1] is already '\0'.
+puts(str);                 // a
+
+char small[] = "ab";       // Three slots: 'a', 'b', '\0'.
+char roomy[20] = "ab";     // Same starting text, with room to grow.
+printf("%zu %zu\n", sizeof small, sizeof roomy); // 3 20
+// roomy = "aba";          // Mistake: an array only accepts this syntax at initialization.
+strcpy(roomy, "aba");      // Copy four bytes into the existing array.
+puts(roomy);               // aba
+```
+
+With `char *temp = "";`, the pointer points to a literal containing one zero byte. Writing through that pointer has undefined behavior. Use `const char *temp = "";` for read-only text, or `char temp[20] = "";` for writable space.
+
+<a id="copy"></a>
+
+## 2. What does strcpy overwrite?
+
+```c
+char result[20] = "abcdefgh";
+strcpy(result, "aba");            // Writes 'a', 'b', 'a', '\0' to slots 0–3.
+printf("%s %zu %c\n", result, strlen(result), result[4]); // aba 3 e
+strcat(result, "!");              // Appends '!' and a new terminator. Both fit.
+puts(result);                     // aba!
+
+// strcpy(result[1], "");         // Mistake: result[1] supplies a character.
+strcpy(&result[1], "");           // Its address selects slot 1. "" copies one zero.
+puts(result);                     // a
+result[0] = '\0';                 // Ends the string immediately.
+printf("[%s] %c\n", result, result[2]); // [] a
+```
+
+Writing `result[i] = '\0';` has the same effect on the bytes as `strcpy(&result[i], "");`. One terminator is enough to end a string. To zero every slot in this array, use `memset(result, 0, sizeof result);`.
+
+<a id="words"></a>
+
+## 3. What does each index of char ** give me?
+
+```c
+char first[] = "cat";
+char second[] = "hello";
+char *words[] = {first, second, NULL}; // Two word pointers and an end marker.
+char **strs = words;                  // Points to the first pointer slot.
+// strlen(strs);                      // Mistake: strlen expects a string.
+for (size_t i = 0; strs[i] != NULL; i++) {
+    printf("%s %zu\n", strs[i], strlen(strs[i])); // cat 3, then hello 5
+}
+strs[1][0] = 'H';                     // Changes the first character of second.
+strs[0] = second;                     // Redirects the first pointer slot.
+printf("%s %s\n", first, strs[0]);    // cat Hello
+```
+
+The outer loop can check for `NULL` because we explicitly added a final pointer. If the caller supplies a count instead, loop while `i < count`. Within each word, `strlen` stops at the first `'\0'`.
+
+<a id="length"></a>
+
+## 4. How much space does a function parameter need?
+
+| What I have | What I can measure or track |
+|---|---|
+| A valid string parameter `const char *s` | `strlen(s)` counts bytes before the first terminator. |
+| A local array `char buf[20]` | `sizeof buf` gives its capacity of 20 bytes, even when the string is empty. |
+| A parameter declared `char buf[20]` | Inside the function, `sizeof buf` is the size of a pointer. Pass the capacity separately if the function writes into the array. |
+| Raw characters with a known count | Loop up to the supplied count. Calling `strlen` requires a terminator within accessible storage. |
+| A string I am building | Track `used` after each write. This avoids rescanning the string on every append. |
+
+```c
+const char *s = "aba";            // Same calculation for a valid string parameter.
+size_t length = strlen(s);        // 3 characters precede the terminator.
+// char copy[length];             // Mistake: strcpy needs a fourth slot.
+char *copy = malloc(length + 1);  // Reserve space for the text and its terminator.
+if (copy == NULL) return 1;       // Allocation failed. No writable buffer.
+// copy = "aba";                  // Mistake: redirects the pointer and loses the allocation.
+strcpy(copy, s);                  // Copies four bytes into the allocation.
+copy[0] = 'A';                    // Only the copy changes.
+printf("%s %s\n", s, copy);       // aba Aba
+free(copy);                       // Release the allocation using its address.
+```
+
+A possible reason for the classroom warning about `char copy[strlen(s)];` is the missing terminator slot. Another is that even with `+ 1`, the input controls the size of a variable-length local array. A very large input can exhaust the stack on typical systems. If the task only reads the string, process it directly with `for (size_t i = 0; s[i] != '\0'; i++)`.
+
+<a id="lifetime"></a>
+
+## 5. Can I use the result after the function returns?
+
+Returning the address of an ordinary local `char temp[200]` leaves the caller with an address whose storage lifetime has ended. One way to avoid allocation is to let the caller provide the array.
+
+```c
+#include <stdio.h>
+#include <string.h>
+
+static int fill(char *out, size_t capacity) {
+    if (capacity < sizeof "aba") return 0; // Need four slots including '\0'.
+    strcpy(out, "aba");                    // Write into the caller's array.
+    return 1;                              // Report success.
+}
+
+int main(void) {
+    char result[20];                       // Its lifetime continues after fill returns.
+    if (fill(result, sizeof result)) puts(result); // aba
+    return 0;
+}
+```
+
+A function can also return the pointer from a successful `malloc`. The allocation stays valid after return, and the caller then takes responsibility for calling `free`.
+
+<a id="growth"></a>
+
+## 6. What if the next character won't fit?
+
+With capacity 4, `"abc"` occupies every slot. Appending `'d'` needs slot 3 for the letter and slot 4 for the new terminator. Grow before either write.
+
+```c
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    size_t capacity = 4;                   // Total writable slots.
+    size_t used = 0;                       // Letters before the terminator.
+    char *temp = malloc(capacity);
+    if (temp == NULL) return 1;
+    temp[0] = '\0';                        // Establish an empty string.
+
+    int ch;                                // getchar returns a byte or EOF.
+    while ((ch = getchar()) != EOF && ch != '\n') {
+        if (used == capacity - 1) {        // Only the terminator slot remains.
+            if (capacity > SIZE_MAX / 2) { // Doubling would overflow size_t.
+                free(temp);
+                return 1;
+            }
+            size_t next = capacity * 2;
+            char *grown = realloc(temp, next); // May move the allocation.
+            if (grown == NULL) {           // temp still owns the original buffer.
+                free(temp);
+                return 1;
+            }
+            temp = grown;                  // Use the returned address from here on.
+            capacity = next;               // Update capacity after success.
+        }
+        temp[used] = (char)ch;             // Replaces the previous terminator.
+        used++;                            // Index of the next terminator slot.
+        temp[used] = '\0';                 // Finish the string at its new length.
+    }
+    printf("[%s] used=%zu capacity=%zu\n", temp, used, capacity);
+    free(temp);
+    return 0;
+}
+```
+
+| Input line | Output |
+|---|---|
+| Empty line | `[] used=0 capacity=4` |
+| `abc` | `[abc] used=3 capacity=4` |
+| `abcd` | `[abcd] used=4 capacity=8` |
+
+**Common mistake.** Assigning `temp = realloc(temp, next);` immediately can lose the only pointer to the old allocation on failure. Keep the result in `grown` until the check succeeds. Supply a pointer obtained from dynamic allocation (or `NULL`) to `realloc`. A local array such as `char temp[4]` has fixed capacity.

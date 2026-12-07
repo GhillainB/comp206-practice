@@ -848,6 +848,26 @@ void swap(int *a, int *b) {
 
 ## 12. 🧩 FUNCTIONS, ARGUMENTS & RECURSION
 
+### Putting main first — declare the helper before calling it
+
+When a helper’s definition comes after `main`, put its prototype before `main` so the compiler knows the return type and parameter types when it reaches the call. An included header can supply the same prototype.
+
+```c
+#include <stdio.h>
+
+int addTen(int x);             // Declare the helper. The prototype ends with a semicolon.
+
+int main(void) {
+    int result = addTen(5);    // Call the helper. Its return value goes into result.
+    printf("%d\n", result);    // Prints 15.
+    return 0;
+}
+
+int addTen(int x) {            // Define the helper. Its types match the prototype.
+    return x + 10;
+}
+```
+
 ### When returnType is void
 
 ```c

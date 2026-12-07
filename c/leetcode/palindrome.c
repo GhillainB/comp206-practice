@@ -18,6 +18,10 @@ bool isPalindrome(int x){
 
     int tempA[strlen/2];
     int tempB[strlen/2];
+
+    for (int i = 0; i<(strlen/2); i++){
+      
+    }
     
     
     fclose(ptr);

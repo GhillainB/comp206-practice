@@ -10,6 +10,13 @@ bool isPalindrome(int x){
     ptr = fopen("file.txt", "w");
     if (ptr == NULL) return false;
     fprintf(ptr, "%d", x);
+
+    rewind(file);
+    int buffer[100];
+    while (fgets(buffer,99, ptr)){
+      
+    }
+    
     fclose(ptr);
   }
 }

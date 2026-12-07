@@ -16,10 +16,10 @@ bool isPalindrome(int x){
     fgets(buffer, 99, ptr);
     int size = strlen(buffer);
 
-    int tempA[strlen/2];
-    int tempB[strlen/2];
+    int tempA[size/2];
+    int tempB[size/2];
 
-    for (int i = 0; i<(strlen/2); i++){
+    for (int i = 0; i<(size/2); i++){
       
     }
     

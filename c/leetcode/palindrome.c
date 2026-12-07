@@ -11,13 +11,13 @@ bool isPalindrome(int x){
     if (ptr == NULL) return false;
     fprintf(ptr, "%d", x);
 
-    rewind(file);
-    int buffer[100];
+    rewind(ptr);
+    char buffer[100];
     fgets(buffer, 99, ptr);
     int size = strlen(buffer);
 
-    int tempA[size/2];
-    int tempB[size/2];
+    char tempA[size/2]='\0';
+    char tempB[size/2]='\0';
 
     for (int i = 0; i<size; i++){
       if (i<size/2) tempA[i]=buffer[i];

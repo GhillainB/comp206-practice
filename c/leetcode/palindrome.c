@@ -14,6 +14,10 @@ bool isPalindrome(int x){
     rewind(file);
     int buffer[100];
     fgets(buffer, 99, ptr);
+    int size = strlen(buffer);
+
+    int tempA[strlen/2];
+    int tempB[strlen/2];
     
     
     fclose(ptr);

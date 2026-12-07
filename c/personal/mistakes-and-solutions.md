@@ -35,6 +35,19 @@ strcpy(roomy, "aba");      // Copy four bytes into the existing array.
 puts(roomy);               // aba
 ```
 
+### How do I start with five '\0' slots?
+
+```c
+{
+    char str[5] = {'\0'};  // Slot 0 is explicit. C fills the four remaining slots with zero.
+    str[0] = 'A';          // Slots now hold 'A', '\0', '\0', '\0', '\0'.
+    str[1] = 'B';          // Slots now hold 'A', 'B', '\0', '\0', '\0'.
+    printf("%s %zu %zu\n", str, strlen(str), sizeof str);  // Prints AB 2 5.
+}
+```
+
+The array declaration provides all five slots without calling `calloc`. Both `%s` and `strlen` stop at the **first** `'\0'`, now in slot 2. To store four letters as a C string, use slots 0–3 for the letters and keep slot 4 for `'\0'`. The `char str[20] = "";` example above uses the same zero-initialization rule for a larger writable buffer.
+
 With `char *temp = "";`, the pointer points to a literal containing one zero byte. Writing through that pointer has undefined behavior. Use `const char *temp = "";` for read-only text, or `char temp[20] = "";` for writable space.
 
 <a id="copy"></a>

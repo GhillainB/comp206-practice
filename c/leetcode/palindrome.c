@@ -20,15 +20,18 @@ bool isPalindrome(int x){
     char tempB[(size/2)+1]='\0';
 
     for (int i = 0; i<size; i++){
-			if (size%2 != 0){
-        if (i<size/2) tempA[i]=buffer[i];
-        else (i>size/2) tempB[i-(size/2)]=buffer[i];
-      }
-			else {
-        if (i<size/2) tempA[i]=buffer[i];
-        else (i>size/2) tempB[i-(size/2)]=buffer[i];
-			}
-    
+		if (size%2 != 0){
+			if (i<size/2) tempA[i]=buffer[i];
+			else (i>size/2) tempB[i-(size/2)]=buffer[i];
+		}
+			
+		else {
+			if (i<size/2) tempA[i]=buffer[i];
+			else (i>=size/2) tempB[i-(size/2)]=buffer[i];
+		} 
+	}
+
+	(strcmp(tempA, tempB)==0)? return true: return false;
     
     fclose(ptr);
   }

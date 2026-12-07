@@ -19,8 +19,9 @@ bool isPalindrome(int x){
     int tempA[size/2];
     int tempB[size/2];
 
-    for (int i = 0; i<(size/2); i++){
-      
+    for (int i = 0; i<size; i++){
+      if (i<size/2) tempA[i]=buffer[i];
+      if (i>size/2) tempB[i-(size/2)]=buffer[i];
     }
     
     

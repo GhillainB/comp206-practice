@@ -10,6 +10,7 @@
 - [4. How much space does a function parameter need?](#length)
 - [5. Can I use the result after the function returns?](#lifetime)
 - [6. What if the next character won't fit?](#growth)
+- [7. How do I zero slots with memset?](#zero-slots)
 
 The short examples go inside `main` with `<stdio.h>`, `<string.h>`, and `<stdlib.h>` included. Sections 5 and 6 are complete programs. Lines marked “Mistake” stay commented out.
 
@@ -193,3 +194,37 @@ int main(void) {
 | `abcd` | `[abcd] used=4 capacity=8` |
 
 **Common mistake.** Assigning `temp = realloc(temp, next);` immediately can lose the only pointer to the old allocation on failure. Keep the result in `grown` until the check succeeds. Supply a pointer obtained from dynamic allocation (or `NULL`) to `realloc`. A local array such as `char temp[4]` has fixed capacity.
+
+<a id="zero-slots"></a>
+
+## 7. How do I zero slots with memset?
+
+Include `<string.h>`. Read `memset(start, value, count)` as “start at this address and write this byte value into the next `count` bytes.” For a `char` array, one byte is one slot. The value `0` writes the character `'\0'`.
+
+```c
+char word[] = "abcd";            // Slots: 'a', 'b', 'c', 'd', '\0'.
+memset(word + 2, 0, 2);          // Start at slot 2. Zero slots 2 and 3.
+puts(word);                      // Prints ab. The first '\0' is now at slot 2.
+memset(word, 0, sizeof word);    // Start at slot 0. Zero all five slots.
+```
+
+### When the size comes from input
+
+For a positive runtime length `n`, declare the local array first:
+
+```c
+char str[n];                     // The array now has n writable slots.
+memset(str, 0, sizeof str);      // Every slot now holds '\0'.
+```
+
+### After realloc, do I need memset?
+
+The append loop in section 6 already writes `temp[used] = '\0'` after every character. That is enough for printing the string. Use `memset` after growing only when you want **every newly added slot** to start at zero. After the successful allocation check, the update would look like this:
+
+```c
+temp = grown;                              // With capacity 4 and next 8, slots 0–3 keep their bytes.
+memset(temp + capacity, 0, next - capacity); // Start at slot 4 and zero four bytes: slots 4–7.
+capacity = next;                           // Record 8 after using the old capacity to find slot 4.
+```
+
+Here `sizeof temp` measures the pointer. Use the tracked capacities to calculate the byte count. Starting at `temp` with a count of `next` would erase the existing text too.

@@ -11,6 +11,7 @@
 - [5. Can I use the result after the function returns?](#lifetime)
 - [6. What if the next character won't fit?](#growth)
 - [7. How do I zero slots with memset?](#zero-slots)
+- [8. Do I need a VLA for half a line?](#half-line)
 
 The short examples go inside `main` with `<stdio.h>`, `<string.h>`, and `<stdlib.h>` included. Sections 5 and 6 are complete programs. Lines marked “Mistake” stay commented out.
 
@@ -228,3 +229,43 @@ capacity = next;                           // Record 8 after using the old capac
 ```
 
 Here `sizeof temp` measures the pointer. Use the tracked capacities to calculate the byte count. Starting at `temp` with a count of `next` would erase the existing text too.
+
+<a id="half-line"></a>
+
+## 8. Do I need a VLA for half a line?
+
+**Flag this when reviewing code:** “What sets the number inside `[]`?” In this declaration, `size` comes from `strlen(buffer)` after a read, so the array length is known only at runtime. C does not allow this VLA to have a nonempty initializer.
+
+```c
+// Mistake: char tempA[(size/2)+1]={'\0'};
+```
+
+**Next question:** “Do I already know the largest input?” Here `buffer[100]` holds at most 99 characters plus its terminator. If the goal is to copy the first half, rounded down, the most you can copy is 49 characters. A fixed 50-slot destination covers every successful read.
+
+```c
+char buffer[100];
+if (fgets(buffer, sizeof buffer, ptr) == NULL) return 1; // ptr is an open input stream.
+buffer[strcspn(buffer, "\n")] = '\0';  // Exclude the newline from the length if present.
+size_t half = strlen(buffer) / 2;       // For "abcde", half is 2.
+char tempA[(sizeof buffer - 1) / 2 + 1]; // Fixed 50 slots, derived from buffer's capacity.
+memcpy(tempA, buffer, half);            // Copy 'a' and 'b' into slots 0 and 1.
+tempA[half] = '\0';                     // Slot 2 ends the string, even if later slots contain other bytes.
+puts(tempA);                            // Prints ab for input abcde.
+```
+
+Use `sizeof buffer` here because `buffer` is the actual local array. Passing 99 to `fgets` would allow only 98 input characters. If you want all 50 destination slots to start at zero, the fixed declaration above can take `= {'\0'}`.
+
+**When the input has no small fixed bound:** once you know `half`, you can request exactly enough storage. Use this in place of the fixed destination and copy above:
+
+```c
+char *tempA = malloc(half + 1);    // Reserve half the line plus one terminator slot.
+if (tempA == NULL) return 1;       // Check before writing.
+memcpy(tempA, buffer, half);
+tempA[half] = '\0';
+puts(tempA);
+free(tempA);                      // Release the allocation after its last use.
+```
+
+Both versions write every character they use and then the terminator. If you need to clear every byte of the allocated block, `memset(tempA, 0, half + 1)` after the allocation check does that. `memset` writes into storage you already have. Adding it after `char tempA[n];` still leaves you with a VLA.
+
+**Compiler reminder:** add `-Wvla` to your usual GCC command to flag VLA declarations as you practise, e.g. `gcc -Wall -Wextra -Wvla main.c -o main`.

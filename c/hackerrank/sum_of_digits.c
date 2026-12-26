@@ -15,7 +15,7 @@ int main() {
 	while (n!=0){
 		int digit = n%10;
 		sum += digit;
-		n-=digit;
+		n = n/10;
 
 	}
     return 0;

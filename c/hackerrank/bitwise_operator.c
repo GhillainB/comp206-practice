@@ -32,29 +32,29 @@ The rule for & is: if both bits in a column are 1, write 1; otherwise, write 0.
 
 
 void calculate_the_maximum(int n, int k) {
-  int and = 0;
-  int or = 0;
-  int xor = 0;
+  int max_and = 0;
+  int max_or = 0;
+  int max_xor = 0;
   for (int i = 1; i < n+1; i++){
     for (int j = i+1; j < n+1; j++){
       int alpha = i&j;
-      if (alpha > and && alpha < k){
-        and = alpha;
+      if (alpha > max_and && alpha < k){
+        max_and = alpha;
       }
 
       int beta = i|j;
-      if (beta > or && beta < k){
-        or = beta;
+      if (beta > max_or && beta < k){
+        max_or = beta;
       }
 
       int gamma = i^j;
-      if (gamma > xor && gamma < k){
-        xor = gamma;
+      if (gamma > max_xor && gamma < k){
+        max_xor = gamma;
       } 
     }
     
   }
-  printf("%d\n%d\n%d\n", and, or, xor);
+  printf("%d\n%d\n%d\n", max_and, max_or, max_xor);
 }
 
 int main() {

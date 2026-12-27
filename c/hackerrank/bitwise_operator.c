@@ -69,7 +69,7 @@ int main() {
 
 Input (stdin)
 5 4
-Your Output (stdout)
+Output (stdout)
 2
 3
 3

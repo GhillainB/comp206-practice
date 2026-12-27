@@ -66,3 +66,12 @@ int main() {
     return 0;
 }
 
+
+Input (stdin)
+5 4
+Your Output (stdout)
+2
+3
+3
+
+

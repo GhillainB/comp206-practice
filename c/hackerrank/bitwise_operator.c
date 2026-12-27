@@ -32,7 +32,11 @@ The rule for & is: if both bits in a column are 1, write 1; otherwise, write 0.
 
 
 void calculate_the_maximum(int n, int k) {
-  for 
+  for (int i = 1; i < n+1; i++){
+    for (int j = i+1; j < n+1; j++){
+      
+    }
+  }
 }
 
 int main() {

@@ -1,12 +1,38 @@
+/* 
+How 1 & 2 gives a number
+First, convert both numbers into binary (just 0s and 1s):
+
+1 in binary is 01
+2 in binary is 10
+
+Now line them up vertically and compare each column, one at a time. 
+The rule for & is: if both bits in a column are 1, write 1; otherwise, write 0.
+
+  0 1   (this is 1)
+& 1 0   (this is 2)
+-----
+  0 0   (this is 0)
+
+| (bitwise OR): write 1 if at least one bit is 1.
+  01 
+| 10 
+= 11 (which is 3 in normal numbers)
+
+^ (bitwise XOR): write 1 if the two bits are different.
+  01 
+^ 10 
+= 11 (which is 3 in normal numbers)
+
+*/
+
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
-//Complete the following function.
 
 
 void calculate_the_maximum(int n, int k) {
-  //Write your code here.
+  for 
 }
 
 int main() {

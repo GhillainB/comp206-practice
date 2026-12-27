@@ -49,7 +49,7 @@ void calculate_the_maximum(int n, int k) {
 
       int gamma = i^j;
       if (gamma > xor && gamma < k){
-        xor = beta;
+        xor = gamma;
       } 
     }
     

@@ -21,7 +21,7 @@ int find_nth_term(int n, int a, int b, int c) {
     return 0;
   }
   else{
-    find_nth_term(n, n-3, n-2, n-1);
+    return find_nth_term(n, n-3, n-2, n-1);
   }
 }
 
